@@ -1,0 +1,23 @@
+{
+ "name": "Zambak Tarlası",
+ "short_name": "Zambak Tarlası",
+ "start_url": "./tarla/",
+ "scope": "./tarla/",
+ "display": "fullscreen",
+ "orientation": "any",
+ "background_color": "#03050d",
+ "theme_color": "#03050d",
+ "icons": [
+  {
+   "src": "ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
