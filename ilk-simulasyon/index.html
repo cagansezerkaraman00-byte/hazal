@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Hazal için hazırlanan ilk simülasyonun orijinal animasyonunu koruyan web kopyası.">
+  <title>Patlayan Sarı Yıldız</title>
+  <style>
+    html, body { margin: 0; width: 100%; min-height: 100%; background: #000; }
+    body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; overflow: hidden; }
+    canvas { display: block; width: min(900px, 100vw, 150vh); width: min(900px, 100vw, 150svh); height: auto; aspect-ratio: 3 / 2; background: #000; }
+    .screen-reader-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    noscript { color: #fff; font: 1rem/1.5 sans-serif; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <canvas id="simulation" width="900" height="600" role="img" aria-label="Siyah zeminde büyüyen sarı yıldız, sarı ve altın renkli parçacıklara patlayıp yeniden oluşuyor." aria-describedby="animation-help"></canvas>
+  <p id="animation-help" class="screen-reader-only">Animasyonu duraklatmak veya sürdürmek için boşluk tuşuna basabilirsiniz.</p>
+  <noscript>Simülasyonu görmek için tarayıcınızda JavaScript'i etkinleştirin.</noscript>
+  <script>
+    (() => {
+      "use strict";
+
+      // Original Python file is preserved separately; this is its browser copy.
+      const WIDTH = 900;
+      const HEIGHT = 600;
+      const canvas = document.getElementById("simulation");
+      const context = canvas.getContext("2d");
+      const cx = WIDTH / 2;
+      const cy = HEIGHT / 2;
+      const colors = ["yellow", "gold", "orange", "white"];
+      let particles = [];
+      let state = "build";
+      let timer = 0;
+      let paused = false;
+      let timeoutId;
+
+      function starPoints(centerX, centerY, outerRadius, innerRadius) {
+        const points = [];
+        for (let i = 0; i < 10; i += 1) {
+          const angle = -Math.PI / 2 + i * Math.PI / 5;
+          const radius = i % 2 === 0 ? outerRadius : innerRadius;
+          points.push([
+            centerX + Math.cos(angle) * radius,
+            centerY + Math.sin(angle) * radius
+          ]);
+        }
+        return points;
+      }
+
+      function circle(x, y, radius, fill, outline, width = 1) {
+        context.beginPath();
+        context.arc(x, y, radius, 0, 2 * Math.PI);
+        if (fill) {
+          context.fillStyle = fill;
+          context.fill();
+        }
+        if (outline) {
+          context.strokeStyle = outline;
+          context.lineWidth = width;
+          context.stroke();
+        }
+      }
+
+      function createExplosion() {
+        particles = [];
+        for (let i = 0; i < 220; i += 1) {
+          const angle = Math.random() * 2 * Math.PI;
+          const speed = 2 + Math.random() * 7;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 35 + Math.floor(Math.random() * 41),
+            size: 1.5 + Math.random() * 2.5
+          });
+        }
+      }
+
+      function animate() {
+        context.clearRect(0, 0, WIDTH, HEIGHT);
+
+        if (state === "build") {
+          const outer = 20 + timer * 2.2;
+          const inner = outer * 0.42;
+
+          circle(cx, cy, outer * 1.7, "", "#332200", 10);
+
+          const points = starPoints(cx, cy, outer, inner);
+          context.beginPath();
+          context.moveTo(points[0][0], points[0][1]);
+          for (let i = 1; i < points.length; i += 1) {
+            context.lineTo(points[i][0], points[i][1]);
+          }
+          context.closePath();
+          context.strokeStyle = "yellow";
+          context.lineWidth = 4;
+          context.lineJoin = "round";
+          context.stroke();
+
+          circle(cx, cy, 5, "yellow", "gold");
+          timer += 1;
+
+          if (timer > 35) {
+            createExplosion();
+            state = "explode";
+            timer = 0;
+          }
+        } else if (state === "explode") {
+          const alive = [];
+          for (const particle of particles) {
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.vx *= 0.96;
+            particle.vy *= 0.96;
+            particle.life -= 1;
+
+            if (particle.life > 0) {
+              alive.push(particle);
+              const color = colors[Math.floor(Math.random() * colors.length)];
+              circle(particle.x, particle.y, particle.size, color, "");
+            }
+          }
+          particles = alive;
+          circle(cx, cy, 4, "yellow", "");
+
+          if (particles.length === 0) {
+            state = "build";
+            timer = 0;
+          }
+        }
+
+        timeoutId = window.setTimeout(animate, 30);
+      }
+
+      document.addEventListener("keydown", (event) => {
+        if (event.code !== "Space" || event.repeat) return;
+        event.preventDefault();
+        paused = !paused;
+        if (paused) window.clearTimeout(timeoutId);
+        else timeoutId = window.setTimeout(animate, 30);
+      });
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
